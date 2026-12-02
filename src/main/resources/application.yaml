@@ -3,7 +3,8 @@ spring:
     name: practica
 
   datasource:
-    url: jdbc:mysql://hospital-db-inst.cy18q02gk5fc.us-east-1.rds.amazonaws.com
+#    url: jdbc:mysql://hospital-db-inst.cy18q02gk5fc.us-east-1.rds.amazonaws.com
+    url: jdbc:mysql://hospital-db-inst.cy18q02gk5fc.us-east-1.rds.amazonaws.com:3306/db_hospital_uni?createDatabaseIfNotExist=true
     username: admin
     password: gojo22geto
     driver-class-name: com.mysql.cj.jdbc.Driver
