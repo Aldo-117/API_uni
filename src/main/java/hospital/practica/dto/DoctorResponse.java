@@ -6,6 +6,8 @@ import hospital.practica.enums.EstatusDoctor;
 
 public record DoctorResponse(
         Long id,
+        String nombre,
+        String apellido,
         String nombreCompleto,
         String cedulaProfesional,
         Especialidad especialidad,
