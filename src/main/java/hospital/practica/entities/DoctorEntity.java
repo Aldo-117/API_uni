@@ -1,5 +1,8 @@
 package hospital.practica.entities;
 
+import hospital.practica.enums.Consultorio;
+import hospital.practica.enums.Especialidad;
+import hospital.practica.enums.EstatusDoctor;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -8,37 +11,43 @@ import lombok.Setter;
 @Getter
 @Setter
 @Table(name = "doctores")
-public class doctoresEntity {
+public class DoctorEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id_doctor;
+    private Long id;
 
-    @Column
+    @Column(nullable = false, length = 80)
     private String nombre;
 
-    @Column
+    @Column(nullable = false, length = 80)
     private String apellido;
 
-    @Column
-    private String cedula_profesional;
+    @Column(name = "cedula_profesional", nullable = false, unique = true, length = 20)
+    private String cedulaProfesional;
 
-    @Column
-    private String especialidad;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Especialidad especialidad;
 
-    @Column
+    @Column(length = 15)
     private String telefono;
 
-    @Column
+    @Column(nullable = false, unique = true)
     private String email;
 
-    @Column
-    private Integer experiencia;
+    @Column(name = "anios_experiencia")
+    private Integer aniosExperiencia;
 
-    @Column
-    private String consultorio;
+    @Enumerated(EnumType.STRING)
+    private Consultorio consultorio;
 
-    @Column
-    private String estatus;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private EstatusDoctor estatus;
+
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_direccion")
+    private DireccionEntity direccion;
 
 }

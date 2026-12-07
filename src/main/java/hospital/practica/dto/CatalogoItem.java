@@ -1,4 +1,3 @@
 package hospital.practica.dto;
 
-public class CatalogoItem {
-}
+public record CatalogoItem(String codigo, String etiqueta) {}

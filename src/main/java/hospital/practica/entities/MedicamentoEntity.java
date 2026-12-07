@@ -1,50 +1,54 @@
 package hospital.practica.entities;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import hospital.practica.enums.FormaFarmaceutica;
+import hospital.practica.enums.UnidadConcentracion;
 import jakarta.persistence.*;
 import jakarta.transaction.Transactional;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
 @Getter
 @Setter
 @Table(name = "medicamentos")
-public class medicamentosEntity {
+public class MedicamentoEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id_medicamento;
+    @Column(name = "id_medicamento")
+    private Long idMedicamento;
 
-    @Column
-    private String nombre_comercial;
+    @Column(name = "nombre_comercial", nullable = false)
+    private String nombreComercial;
 
-    @Column
-    private String nombre_generico;
+    @Column(name = "nombre_generico", nullable = false)
+    private String nombreGenerico;
 
-    @Column
-    private String forma_farmaceutica;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "forma_farmaceutica", nullable = false)
+    private FormaFarmaceutica formaFarmaceutica;
 
-    @Column
-    private String concentracion;
+    @Column(name = "concentracion_valor", precision = 10, scale = 2)
+    private BigDecimal concentracionValor;
 
-    @Column
-    private float precio;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "concentracion_unidad")
+    private UnidadConcentracion concentracionUnidad;
 
-    @Column
-    private int stock;
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal precio;
 
-    @Column
-    private LocalDate fecha_caducidad;
+    @Column(nullable = false)
+    private Integer stock;
 
-    @Column
-    private Boolean requiere_receta;
+    @Column(name = "fecha_caducidad")
+    private LocalDate fechaCaducidad;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_doctor_receta")
-    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
-    private doctoresEntity doctorReceta;
+    @Column(name = "requiere_receta", nullable = false)
+    private Boolean requiereReceta;
 
 }

@@ -1,4 +1,4 @@
 package hospital.practica.enums;
 
-public enum ConEtiqueta {
-}
+public interface ConEtiqueta {
+    String getEtiqueta();}
