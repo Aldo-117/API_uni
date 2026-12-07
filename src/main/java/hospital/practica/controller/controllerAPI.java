@@ -86,6 +86,17 @@ public class controllerAPI {
         return ResponseEntity.status(HttpStatus.CREATED).body(serviceAPI.crearReceta(request));
     }
 
+    @GetMapping("/recetas")
+    public List<RecetaResponse> listarRecetas() {
+        return serviceAPI.listarRecetas();
+    }
+
+    @DeleteMapping("/recetas/{id}")
+    public ResponseEntity<Void> eliminarReceta(@PathVariable Long id) {
+        serviceAPI.eliminarReceta(id);
+        return ResponseEntity.noContent().build();
+    }
+
 
     @GetMapping("/catalogos/{nombre}")
     public List<CatalogoItem> catalogo(@PathVariable String nombre) {

@@ -59,12 +59,6 @@ public class ServiceAPI {
         return toResponse(doctorRepository.save(doctor));
     }
 
-    public void eliminarDoctor(Long id) {
-        DoctorEntity doctor = buscarDoctor(id);
-        doctor.setEstatus(EstatusDoctor.INACTIVO);
-        doctorRepository.save(doctor);
-    }
-
     private DoctorEntity buscarDoctor(Long id) {
         return doctorRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Doctor no encontrado con id: " + id));
@@ -128,13 +122,6 @@ public class ServiceAPI {
         return toResponse(medicamentoRepository.save(m));
     }
 
-    public void eliminarMedicamento(Long id) {
-        if (recetaRepository.existsByMedicamentoIdMedicamento(id)) {
-            throw new IllegalStateException("No se puede eliminar: el medicamento tiene recetas asociadas");
-        }
-        medicamentoRepository.delete(buscarMedicamento(id));
-    }
-
     private MedicamentoEntity buscarMedicamento(Long id) {
         return medicamentoRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Medicamento no encontrado con id: " + id));
@@ -196,6 +183,36 @@ public class ServiceAPI {
         return recetaRepository.findByDoctorId(id).stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    public void eliminarDoctor(Long id) {
+        DoctorEntity doctor = buscarDoctor(id);
+        List<RecetaEntity> recetas = recetaRepository.findByDoctorId(id);
+        for (RecetaEntity r : recetas) {
+            MedicamentoEntity m = r.getMedicamento();
+            m.setStock(m.getStock() + r.getCantidad());
+        }
+        recetaRepository.deleteAll(recetas);
+        doctorRepository.delete(doctor);
+    }
+
+    public void eliminarMedicamento(Long id) {
+        MedicamentoEntity medicamento = buscarMedicamento(id);
+        recetaRepository.deleteAll(recetaRepository.findByMedicamentoIdMedicamento(id));
+        medicamentoRepository.delete(medicamento);
+    }
+
+    @Transactional
+    public List<RecetaResponse> listarRecetas() {
+        return recetaRepository.findAll().stream().map(this::toResponse).toList();
+    }
+
+    public void eliminarReceta(Long id) {
+        RecetaEntity receta = recetaRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Receta no encontrada con id: " + id));
+        MedicamentoEntity m = receta.getMedicamento();
+        m.setStock(m.getStock() + receta.getCantidad());
+        recetaRepository.delete(receta);
     }
 
     private RecetaResponse toResponse(RecetaEntity r) {
