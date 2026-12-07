@@ -1,4 +1,12 @@
 package hospital.practica.dto;
 
-public class DireccionResponse {
-}
+import hospital.practica.enums.Estados;
+
+public record DireccionResponse(
+        Estados estado,
+        String municipio,
+        String colonia,
+        String calle,
+        String numero,
+        String codigoPostal
+) {}

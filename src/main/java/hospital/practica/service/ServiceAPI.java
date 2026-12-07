@@ -1,13 +1,19 @@
 package hospital.practica.service;
 
-import hospital.practica.entities.doctoresEntity;
-import hospital.practica.entities.medicamentosEntity;
-import hospital.practica.repositories.doctoresRepository;
-import hospital.practica.repositories.medicamentosRepository;
+import hospital.practica.dto.*;
+import hospital.practica.entities.*;
+import hospital.practica.enums.ConEtiqueta;
+import hospital.practica.enums.EstatusDoctor;
+import hospital.practica.exception.NotFoundException;
+import hospital.practica.repositories.*;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
+import org.hibernate.query.Page;
 import org.springframework.stereotype.Service;
 
+import java.awt.print.Pageable;
+import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 
 @Service
@@ -15,87 +21,212 @@ import java.util.List;
 @Transactional
 public class ServiceAPI {
 
-    private final doctoresRepository doctoresRepository;
-    private final medicamentosRepository medicamentosRepository;
+    private final DoctorRepository doctorRepository;
+    private final MedicamentoRepository medicamentoRepository;
+    private final RecetaRepository recetaRepository;
 
-    public List<doctoresEntity> listarDoctores() {
-        return doctoresRepository.findAll();
-    }
-
-    public doctoresEntity buscarDoctorPorId(Long id) {
-        return doctoresRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Doctor no encontrado con id: " + id));
-    }
-
-    public doctoresEntity crearDoctor(doctoresEntity doctor) {
-        doctor.setId_doctor(null);
-        return doctoresRepository.save(doctor);
-    }
-
-    public doctoresEntity editarDoctor(Long id, doctoresEntity datos) {
-        doctoresEntity existente = buscarDoctorPorId(id);
-        existente.setNombre(datos.getNombre());
-        existente.setApellido(datos.getApellido());
-        existente.setCedula_profesional(datos.getCedula_profesional());
-        existente.setEspecialidad(datos.getEspecialidad());
-        existente.setTelefono(datos.getTelefono());
-        existente.setEmail(datos.getEmail());
-        existente.setExperiencia(datos.getExperiencia());
-        existente.setConsultorio(datos.getConsultorio());
-        existente.setEstatus(datos.getEstatus());
-        return doctoresRepository.save(existente);
-    }
-
-    public void eliminarDoctor(Long id) {
-        doctoresEntity existente = buscarDoctorPorId(id);
-        doctoresRepository.delete(existente);
-    }
-
-    public List<medicamentosEntity> listarMedicamentos() {
-        return medicamentosRepository.findAll();
+    @Transactional
+    public List<DoctorResponse> listarDoctores() {
+        return doctorRepository.findAll().stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     @Transactional
-    public medicamentosEntity buscarMedicamentoPorId(Long id) {
-        return medicamentosRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Medicamento no encontrado con id: " + id));
+    public DoctorResponse obtenerDoctor(Long id) {
+        return toResponse(buscarDoctor(id));
     }
 
-    public medicamentosEntity crearMedicamento(medicamentosEntity medicamento, Long doctorId) {
-        medicamento.setId_medicamento(null);
-        if (doctorId != null) {
-            doctoresEntity doctor = buscarDoctorPorId(doctorId);
-            medicamento.setDoctorReceta(doctor);
+    public DoctorResponse crearDoctor(CreateDoctorRequest request) {
+        if (doctorRepository.existsByCedulaProfesional(request.cedulaProfesional())) {
+            throw new IllegalArgumentException("Ya existe un doctor con esa cédula profesional");
         }
-        else {
-            medicamento.setDoctorReceta(null);
+        if (doctorRepository.existsByEmail(request.email())) {
+            throw new IllegalArgumentException("Ya existe un doctor con ese email");
         }
-        return medicamentosRepository.save(medicamento);
+        DoctorEntity doctor = new DoctorEntity();
+        copiarDatos(request, doctor);
+        return toResponse(doctorRepository.save(doctor));
     }
 
-    public medicamentosEntity editarMedicamento(Long id, medicamentosEntity datos, Long doctorId) {
-        medicamentosEntity existente = buscarMedicamentoPorId(id);
-        existente.setNombre_comercial(datos.getNombre_comercial());
-        existente.setNombre_generico(datos.getNombre_generico());
-        existente.setForma_farmaceutica(datos.getForma_farmaceutica());
-        existente.setConcentracion(datos.getConcentracion());
-        existente.setPrecio(datos.getPrecio());
-        existente.setStock(datos.getStock());
-        existente.setFecha_caducidad(datos.getFecha_caducidad());
-        existente.setRequiere_receta(datos.getRequiere_receta());
+    public DoctorResponse editarDoctor(Long id, CreateDoctorRequest request) {
+        DoctorEntity doctor = buscarDoctor(id);
+        if (doctorRepository.existsByCedulaProfesionalAndIdNot(request.cedulaProfesional(), id)) {
+            throw new IllegalArgumentException("Ya existe otro doctor con esa cédula profesional");
+        }
+        if (doctorRepository.existsByEmailAndIdNot(request.email(), id)) {
+            throw new IllegalArgumentException("Ya existe otro doctor con ese email");
+        }
+        copiarDatos(request, doctor);
+        return toResponse(doctorRepository.save(doctor));
+    }
 
-        if (doctorId != null) {
-            doctoresEntity doctor = buscarDoctorPorId(doctorId);
-            existente.setDoctorReceta(doctor);
-        }
-        else {
-            existente.setDoctorReceta(null);
-        }
-        return medicamentosRepository.save(existente);
+    public void eliminarDoctor(Long id) {
+        DoctorEntity doctor = buscarDoctor(id);
+        doctor.setEstatus(EstatusDoctor.INACTIVO);
+        doctorRepository.save(doctor);
+    }
+
+    private DoctorEntity buscarDoctor(Long id) {
+        return doctorRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Doctor no encontrado con id: " + id));
+    }
+
+    private void copiarDatos(CreateDoctorRequest r, DoctorEntity d) {
+        d.setNombre(r.nombre());
+        d.setApellido(r.apellido());
+        d.setCedulaProfesional(r.cedulaProfesional());
+        d.setEspecialidad(r.especialidad());
+        d.setTelefono(r.telefono());
+        d.setEmail(r.email());
+        d.setAniosExperiencia(r.aniosExperiencia());
+        d.setConsultorio(r.consultorio());
+        d.setEstatus(r.estatus());
+
+        DireccionEntity dir = d.getDireccion() != null ? d.getDireccion() : new DireccionEntity();
+        dir.setEstado(r.direccion().estado());
+        dir.setMunicipio(r.direccion().municipio());
+        dir.setColonia(r.direccion().colonia());
+        dir.setCalle(r.direccion().calle());
+        dir.setNumero(r.direccion().numero());
+        dir.setCodigoPostal(r.direccion().codigoPostal());
+        d.setDireccion(dir);
+    }
+
+    private DoctorResponse toResponse(DoctorEntity d) {
+        DireccionEntity x = d.getDireccion();
+        DireccionResponse dir = new DireccionResponse(x.getEstado(), x.getMunicipio(),
+                x.getColonia(), x.getCalle(), x.getNumero(), x.getCodigoPostal());
+
+        return new DoctorResponse(
+                d.getId(),
+                d.getNombre() + " " + d.getApellido(),
+                d.getCedulaProfesional(),
+                d.getEspecialidad(),
+                d.getTelefono(),
+                d.getEmail(),
+                d.getAniosExperiencia(),
+                d.getConsultorio(),
+                d.getEstatus(),
+                dir);
+    }
+
+
+    @Transactional
+    public List<MedicamentoResponse> listarMedicamentos() {
+        return medicamentoRepository.findAll().stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional
+    public MedicamentoResponse obtenerMedicamento(Long id) {
+        return toResponse(buscarMedicamento(id));
+    }
+
+    public MedicamentoResponse crearMedicamento(CreateMedicamentoRequest request) {
+        MedicamentoEntity m = new MedicamentoEntity();
+        copiarDatos(request, m);
+        return toResponse(medicamentoRepository.save(m));
+    }
+
+    public MedicamentoResponse editarMedicamento(Long id, CreateMedicamentoRequest request) {
+        MedicamentoEntity m = buscarMedicamento(id);
+        copiarDatos(request, m);
+        return toResponse(medicamentoRepository.save(m));
     }
 
     public void eliminarMedicamento(Long id) {
-        medicamentosEntity existente = buscarMedicamentoPorId(id);
-        medicamentosRepository.delete(existente);
+        if (recetaRepository.existsByMedicamentoIdMedicamento(id)) {
+            throw new IllegalStateException("No se puede eliminar: el medicamento tiene recetas asociadas");
+        }
+        medicamentoRepository.delete(buscarMedicamento(id));
+    }
+
+    private MedicamentoEntity buscarMedicamento(Long id) {
+        return medicamentoRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Medicamento no encontrado con id: " + id));
+    }
+
+    private void copiarDatos(CreateMedicamentoRequest r, MedicamentoEntity m) {
+        m.setNombreComercial(r.nombreComercial());
+        m.setNombreGenerico(r.nombreGenerico());
+        m.setFormaFarmaceutica(r.formaFarmaceutica());
+        m.setConcentracionValor(r.concentracionValor());
+        m.setConcentracionUnidad(r.concentracionUnidad());
+        m.setPrecio(r.precio());
+        m.setStock(r.stock());
+        m.setFechaCaducidad(r.fechaCaducidad());
+        m.setRequiereReceta(r.requiereReceta());
+    }
+
+    private MedicamentoResponse toResponse(MedicamentoEntity m) {
+        String concentracion = null;
+        if (m.getConcentracionValor() != null && m.getConcentracionUnidad() != null) {
+            concentracion = m.getConcentracionValor().stripTrailingZeros().toPlainString()
+                    + " " + m.getConcentracionUnidad().getEtiqueta();
+        }
+        return new MedicamentoResponse(
+                m.getIdMedicamento(),
+                m.getNombreComercial(),
+                m.getNombreGenerico(),
+                m.getFormaFarmaceutica(),
+                concentracion,
+                m.getPrecio(),
+                m.getStock(),
+                m.getFechaCaducidad(),
+                m.getRequiereReceta());
+    }
+
+
+    public RecetaResponse crearReceta(CreateRecetaRequest request) {
+        DoctorEntity doctor = buscarDoctor(request.id());
+        if (doctor.getEstatus() != EstatusDoctor.ACTIVO) {
+            throw new IllegalStateException("El doctor no está activo y no puede emitir recetas");
+        }
+
+        MedicamentoEntity medicamento = buscarMedicamento(request.idMedicamento());
+        if (medicamento.getStock() < request.cantidad()) {
+            throw new IllegalStateException("Stock insuficiente. Disponible: " + medicamento.getStock());
+        }
+
+        RecetaEntity receta = new RecetaEntity();
+        receta.setDoctor(doctor);
+        receta.setMedicamento(medicamento);
+        receta.setFechaEmision(LocalDate.now());
+        receta.setDosis(request.dosis());
+        receta.setDuracionDias(request.duracionDias());
+        receta.setCantidad(request.cantidad());
+
+        medicamento.setStock(medicamento.getStock() - request.cantidad());
+
+        return toResponse(recetaRepository.save(receta));
+    }
+
+    @Transactional
+    public List<RecetaResponse> listarRecetasDeDoctor(Long id) {
+        buscarDoctor(id);
+        return recetaRepository.findByDoctorId(id).stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    private RecetaResponse toResponse(RecetaEntity r) {
+        return new RecetaResponse(
+                r.getId(),
+                r.getDoctor().getId(),
+                r.getDoctor().getNombre() + " " + r.getDoctor().getApellido(),
+                r.getMedicamento().getIdMedicamento(),
+                r.getMedicamento().getNombreComercial(),
+                r.getFechaEmision(),
+                r.getDosis(),
+                r.getDuracionDias(),
+                r.getCantidad());
+    }
+
+    public <E extends Enum<E> & ConEtiqueta> List<CatalogoItem> catalogo(Class<E> tipo) {
+        return Arrays.stream(tipo.getEnumConstants())
+                .map(e -> new CatalogoItem(e.name(), e.getEtiqueta()))
+                .toList();
     }
 }

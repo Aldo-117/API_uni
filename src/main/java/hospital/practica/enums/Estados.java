@@ -1,6 +1,9 @@
 package hospital.practica.enums;
 
-public enum estados {
+import lombok.Getter;
+
+@Getter
+public enum Estados implements ConEtiqueta{
     AGUASCALIENTES("Aguascalientes"),
     BAJA_CALIFORNIA("Baja California"),
     BAJA_CALIFORNIA_SUR("Baja California Sur"),
@@ -34,9 +37,7 @@ public enum estados {
     YUCATAN("Yucatán"),
     ZACATECAS("Zacatecas");
 
-    private final String estado;
+    private final String etiqueta;
 
-    estados(String estado) {
-        this.estado = estado;
-    }
+    Estados(String etiqueta) { this.etiqueta = etiqueta; }
 }

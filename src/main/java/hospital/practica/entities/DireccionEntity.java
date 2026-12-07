@@ -1,5 +1,6 @@
 package hospital.practica.entities;
 
+import hospital.practica.enums.Estados;
 import jakarta.persistence.*;
 
 import lombok.*;
@@ -8,25 +9,31 @@ import lombok.*;
 @Getter
 @Setter
 @Builder
-@Table(name = "direccion")
+@Table(name = "direcciones")
 @AllArgsConstructor
 @NoArgsConstructor
-public class direccionEntity {
+public class DireccionEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
+    private Long id;
 
-    @Column
-    private String estado;
-    @Column
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Estados estado;
+
+    @Column(nullable = false)
     private String municipio;
-    @Column
+
+    @Column(nullable = false)
     private String colonia;
-    @Column
+
+    @Column(nullable = false)
     private String calle;
-    @Column
+
+    @Column(nullable = false)
     private String numero;
-    @Column
-    private String CP;
+
+    @Column(name = "codigo_postal", nullable = false, length = 5)
+    private String codigoPostal;
 }
