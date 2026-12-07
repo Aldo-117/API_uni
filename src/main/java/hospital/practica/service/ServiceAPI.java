@@ -8,10 +8,8 @@ import hospital.practica.exception.NotFoundException;
 import hospital.practica.repositories.*;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
-import org.hibernate.query.Page;
 import org.springframework.stereotype.Service;
 
-import java.awt.print.Pageable;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
@@ -99,16 +97,10 @@ public class ServiceAPI {
                 x.getColonia(), x.getCalle(), x.getNumero(), x.getCodigoPostal());
 
         return new DoctorResponse(
-                d.getId(),
+                d.getId(), d.getNombre(), d.getApellido(),
                 d.getNombre() + " " + d.getApellido(),
-                d.getCedulaProfesional(),
-                d.getEspecialidad(),
-                d.getTelefono(),
-                d.getEmail(),
-                d.getAniosExperiencia(),
-                d.getConsultorio(),
-                d.getEstatus(),
-                dir);
+                d.getCedulaProfesional(), d.getEspecialidad(), d.getTelefono(), d.getEmail(),
+                d.getAniosExperiencia(), d.getConsultorio(), d.getEstatus(), dir);
     }
 
 
@@ -167,15 +159,10 @@ public class ServiceAPI {
                     + " " + m.getConcentracionUnidad().getEtiqueta();
         }
         return new MedicamentoResponse(
-                m.getIdMedicamento(),
-                m.getNombreComercial(),
-                m.getNombreGenerico(),
-                m.getFormaFarmaceutica(),
-                concentracion,
-                m.getPrecio(),
-                m.getStock(),
-                m.getFechaCaducidad(),
-                m.getRequiereReceta());
+                m.getIdMedicamento(), m.getNombreComercial(), m.getNombreGenerico(),
+                m.getFormaFarmaceutica(), concentracion,
+                m.getConcentracionValor(), m.getConcentracionUnidad(),
+                m.getPrecio(), m.getStock(), m.getFechaCaducidad(), m.getRequiereReceta());
     }
 
 

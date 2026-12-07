@@ -15,6 +15,7 @@ public class DoctorEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_doctor")
     private Long id;
 
     @Column(nullable = false, length = 80)
